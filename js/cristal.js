@@ -223,7 +223,7 @@
 
     el.addEventListener("pointerdown", function (e) {
       alFrente(el);
-      if (e.target.closest(".anclada__cerrar")) return;
+      if (e.target.closest(".anclada__cerrar, .anclada__tirador")) return;
       if (e.pointerType === "mouse" && e.button !== 0) return;
       e.preventDefault();
       try { el.setPointerCapture(e.pointerId); } catch (err) {}
@@ -235,8 +235,57 @@
     el.addEventListener("pointerup", soltar);
     el.addEventListener("pointercancel", soltar);
 
+    // En el ordenador: cambiar el tamaño manteniendo fijo el punto (px, py) de la pantalla
+    function redimensionar(anchoNuevo, px, py) {
+      var vw = window.innerWidth;
+      var izq = parseFloat(el.style.left) || 0, arr = parseFloat(el.style.top) || 0;
+      var ancho0 = el.offsetWidth;
+      var ancho = Math.min(vw * 2.5, Math.max(90, anchoNuevo));
+      var s = ancho / ancho0;
+      el.style.width = Math.round(ancho) + "px";
+      el.style.left = (px - (px - izq) * s) + "px";
+      el.style.top = (py - (py - arr) * s) + "px";
+    }
+
+    // Pellizco en el trackpad (o Ctrl + rueda): amplía o reduce desde donde está el cursor
+    el.addEventListener("wheel", function (e) {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      alFrente(el);
+      redimensionar(el.offsetWidth * Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY);
+    }, { passive: false });
+
+    // Esquina inferior derecha: se arrastra para ampliar o reducir
+    var tirador = document.createElement("span");
+    tirador.className = "anclada__tirador";
+    tirador.setAttribute("aria-hidden", "true");
+    tirador.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      alFrente(el);
+      var inicioX = e.clientX;
+      var ancho0 = el.offsetWidth;
+      var izq = parseFloat(el.style.left) || 0, arr = parseFloat(el.style.top) || 0;
+      el.classList.add("anclada--redimensionando");
+      try { tirador.setPointerCapture(e.pointerId); } catch (err) {}
+      function estirar(ev) {
+        redimensionar(ancho0 + ev.clientX - inicioX, izq, arr);
+      }
+      function acabar() {
+        el.classList.remove("anclada--redimensionando");
+        tirador.removeEventListener("pointermove", estirar);
+        tirador.removeEventListener("pointerup", acabar);
+        tirador.removeEventListener("pointercancel", acabar);
+      }
+      tirador.addEventListener("pointermove", estirar);
+      tirador.addEventListener("pointerup", acabar);
+      tirador.addEventListener("pointercancel", acabar);
+    });
+
     el.appendChild(foto);
     el.appendChild(cerrar);
+    el.appendChild(tirador);
     document.body.appendChild(el);
     ancladas.push(el);
     alFrente(el);

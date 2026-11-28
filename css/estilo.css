@@ -1840,3 +1840,44 @@ html:has(body.portada) {
   width: 26vw;
   aspect-ratio: 1 / 1;
 }
+
+/* Fotos ancladas en el ordenador: esquina para ampliar o reducir */
+.anclada__tirador {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 26px;
+  height: 26px;
+  background: var(--papel);
+  cursor: nwse-resize;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  touch-action: none;
+}
+
+.anclada__tirador::after {
+  content: "";
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  width: 9px;
+  height: 9px;
+  border-right: 1.5px solid var(--tinta);
+  border-bottom: 1.5px solid var(--tinta);
+}
+
+.anclada:hover .anclada__tirador,
+.anclada--redimensionando .anclada__tirador {
+  opacity: 1;
+}
+
+.anclada--redimensionando {
+  box-shadow: 0 22px 60px -14px rgba(0, 0, 0, 0.4);
+}
+
+/* En pantallas táctiles se amplía con dos dedos: la esquina no hace falta */
+@media (hover: none) {
+  .anclada__tirador {
+    display: none;
+  }
+}
