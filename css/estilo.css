@@ -1897,3 +1897,9 @@ html:has(body.portada) {
 .galeria__flecha[data-dir="-1"] svg {
   transform: scaleX(-1);
 }
+
+/* Archive: vista previa apaisada en el índice (Specimen) */
+.indice__vista--apaisada {
+  width: 34vw;
+  aspect-ratio: 1.414 / 1;
+}
