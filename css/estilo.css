@@ -1881,3 +1881,19 @@ html:has(body.portada) {
     display: none;
   }
 }
+
+/* Flechas del carrusel dibujadas en SVG; la de "anterior" es la misma girada */
+.galeria__flecha svg {
+  display: block;
+  width: 1.15em;
+  height: 0.55em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.galeria__flecha[data-dir="-1"] svg {
+  transform: scaleX(-1);
+}

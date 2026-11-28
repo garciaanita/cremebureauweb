@@ -682,6 +682,8 @@
 (function () {
   "use strict";
   var MAXIMO = 6;
+  // Flecha dibujada (la tipografía del texto no trae el carácter →)
+  var FLECHA = '<svg viewBox="0 0 26 12" aria-hidden="true" focusable="false"><path d="M1 6h23M19 1.5l4.5 4.5-4.5 4.5"/></svg>';
   var movil = window.matchMedia("(max-width: 40rem)");
 
   document.querySelectorAll(".galeria").forEach(function (galeria) {
@@ -691,8 +693,8 @@
     controles.hidden = true;
     controles.innerHTML =
       '<span class="galeria__cuenta" aria-hidden="true"></span>' +
-      '<button type="button" class="galeria__flecha" data-dir="-1" aria-label="' + (ingles ? "Previous photos" : "Fotos anteriores") + '">←</button>' +
-      '<button type="button" class="galeria__flecha" data-dir="1" aria-label="' + (ingles ? "Next photos" : "Fotos siguientes") + '">→</button>';
+      '<button type="button" class="galeria__flecha" data-dir="-1" aria-label="' + (ingles ? "Previous photos" : "Fotos anteriores") + '">' + FLECHA + '</button>' +
+      '<button type="button" class="galeria__flecha" data-dir="1" aria-label="' + (ingles ? "Next photos" : "Fotos siguientes") + '">' + FLECHA + '</button>';
     galeria.insertAdjacentElement("afterend", controles);
     var cuenta = controles.querySelector(".galeria__cuenta");
     var atras = controles.querySelector('[data-dir="-1"]');
