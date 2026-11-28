@@ -1835,8 +1835,8 @@ html:has(body.portada) {
   .galeria--carrusel { scroll-behavior: auto; }
 }
 
-/* Archive: vista previa apaisada en el índice (Soberana) */
-.indice__vista--horizontal {
-  width: 34vw;
-  aspect-ratio: 2000 / 1143;
+/* Archive: vista previa cuadrada en el índice (Soberana) */
+.indice__vista--cuadrada {
+  width: 26vw;
+  aspect-ratio: 1 / 1;
 }
