@@ -1903,3 +1903,15 @@ html:has(body.portada) {
   width: 34vw;
   aspect-ratio: 1.414 / 1;
 }
+
+/* Archive: enlace en la ficha del proyecto (Specimen → Laus) */
+.fila__enlace {
+  color: var(--tinta);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  transition: opacity 0.2s ease;
+}
+
+.fila__enlace:hover {
+  opacity: 0.55;
+}
