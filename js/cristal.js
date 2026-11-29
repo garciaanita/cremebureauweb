@@ -719,7 +719,8 @@
     }
 
     function revisar() {
-      var carrusel = visibles().length > MAXIMO;
+      // En el móvil se desliza siempre que haya más fotos de las que caben (2 a la vez)
+      var carrusel = visibles().length > (movil.matches ? 2 : MAXIMO);
       galeria.classList.toggle("galeria--carrusel", carrusel);
       controles.hidden = !carrusel;
       actualizar();
