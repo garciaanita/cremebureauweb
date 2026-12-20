@@ -1946,3 +1946,37 @@ html:has(body.portada) {
 @media (max-width: 40rem) {
   .mariposa { width: 58px; }
 }
+
+/* Barra de grosor: en ordenador en línea con los botones; en el móvil,
+   vertical en el lateral derecho (arriba = más grueso) */
+.boli-grosor__pista {
+  display: contents;
+}
+
+@media (max-width: 40rem) {
+  .boli-grosor {
+    position: fixed;
+    right: var(--margen);
+    top: 50%;
+    transform: translateY(-50%);
+    flex-direction: column;
+    gap: 10px;
+    padding: 8px 4px;
+  }
+
+  .boli-grosor__pista {
+    display: block;
+    position: relative;
+    width: 32px;
+    height: 180px;
+  }
+
+  .boli-grosor__pista input[type="range"] {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 180px;
+    height: 32px;
+    transform: translate(-50%, -50%) rotate(-90deg);
+  }
+}
