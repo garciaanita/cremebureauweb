@@ -508,8 +508,27 @@
 
   var SEPARACION = 1100;                 // distancia en profundidad entre fotos (px)
   var INICIO = 350;                      // la primera foto empieza algo lejos
-  // Posición en pantalla de cada foto (fracción del ancho / alto de la ventana)
-  var SITIOS = [[-0.36, -0.1], [0.34, 0.14], [-0.32, 0.16], [0.36, -0.12]];
+  // Cada visita la portada se reparte distinta: orden de las fotos, lado,
+  // altura y profundidad se sortean al cargar (no cambian al redimensionar)
+  function azar(a, b) { return a + Math.random() * (b - a); }
+  function barajar(lista) {
+    for (var i = lista.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = lista[i]; lista[i] = lista[j]; lista[j] = t;
+    }
+    return lista;
+  }
+  var ladoPrevio = 0, repetidos = 0;
+  function sortearSitio(f) {
+    // Izquierda o derecha al azar, pero nunca tres seguidas en el mismo lado
+    var lado = Math.random() < 0.5 ? -1 : 1;
+    if (lado === ladoPrevio && repetidos >= 1) lado = -lado;
+    repetidos = lado === ladoPrevio ? repetidos + 1 : 0;
+    ladoPrevio = lado;
+    f._sx = lado * azar(0.24, 0.40);       // fracción del ancho de la ventana
+    f._sy = azar(-0.2, 0.2);               // fracción del alto
+    f._sz = azar(-0.18, 0.18);             // variación de la separación en profundidad
+  }
 
   var objetivo = 0, camara = 0;
   // Ratón: la cámara se desplaza un pelín y las fotos cercanas se mueven más que las lejanas
@@ -533,11 +552,11 @@
     var movil = window.innerWidth < 640;
     var w = window.innerWidth, h = window.innerHeight;
     fotos.forEach(function (f, i) {
-      var s = SITIOS[i % SITIOS.length];
+      if (f._sx === undefined) sortearSitio(f);
       var ancho = f.offsetWidth, alto = f.offsetHeight || ancho * 1.25;
-      f._x = s[0] * w * (movil ? 0.55 : 1) - ancho / 2;
-      f._y = s[1] * h - alto / 2;
-      f._z = -(INICIO + i * SEPARACION);
+      f._x = f._sx * w * (movil ? 0.55 : 1) - ancho / 2;
+      f._y = f._sy * h - alto / 2;
+      f._z = -(INICIO + (i + (i ? f._sz : 0)) * SEPARACION);
     });
   }
 
@@ -601,22 +620,30 @@
             im.src = f.src;
           });
         })).then(function () {
-          var colas = porProyecto.map(function (lista) { return lista.filter(function (f) { return f.existe; }); });
-          var orden = [], quedan = true;
-          for (var ronda = 0; quedan; ronda++) {
-            quedan = false;
-            colas.forEach(function (c) { if (c[ronda]) { orden.push(c[ronda]); quedan = true; } });
+          // Orden al azar en cada visita, evitando dos fotos seguidas del mismo proyecto
+          var orden = barajar(todas.filter(function (f) { return f.existe; }));
+          for (var k = 1; k < orden.length; k++) {
+            if (orden[k].p !== orden[k - 1].p) continue;
+            for (var m = k + 1; m < orden.length; m++) {
+              if (orden[m].p !== orden[k - 1].p) { var t = orden[k]; orden[k] = orden[m]; orden[m] = t; break; }
+            }
           }
           return orden;
         });
       })
       .then(function (orden) {
         if (!orden || !orden.length) return;
-        // Las fotos propias de la portada (en index.html) van siempre primero
-        var fijas = Array.prototype.map.call(mundo.querySelectorAll(".tunel__foto"), function (f) { return f.outerHTML; }).join("");
-        mundo.innerHTML = fijas + orden.map(function (f) {
-          return '<figure class="tunel__foto"><img src="' + f.src + '" alt="' + f.alt.replace(/"/g, "&quot;") + '"></figure>';
-        }).join("");
+        // Las fotos propias de la portada (en index.html, ya barajadas) van primero;
+        // detrás se añaden las de archive, conservando el sitio sorteado de las primeras
+        orden.forEach(function (f) {
+          var fig = document.createElement("figure");
+          fig.className = "tunel__foto";
+          var im = document.createElement("img");
+          im.src = f.src;
+          im.alt = f.alt;
+          fig.appendChild(im);
+          mundo.appendChild(fig);
+        });
         fotos = Array.prototype.slice.call(mundo.querySelectorAll(".tunel__foto"));
         ajustarAltura();
         // Recolocar cuando cada foto conozca su tamaño
@@ -626,6 +653,9 @@
       })
       .catch(function () { /* sin conexión o abierta en local: se quedan las fotos de reserva */ });
   }
+
+  // Las fotos de portada salen en orden distinto cada vez (antes de pintar nada)
+  barajar(fotos).forEach(function (f) { mundo.appendChild(f); });
 
   window.addEventListener("scroll", leerScroll, { passive: true });
   window.addEventListener("resize", rehacer);
