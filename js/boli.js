@@ -9,8 +9,9 @@
 //   hebra lleva su propia carga de tinta, que cambia poco a poco y a veces se seca.
 // · Cuerpo liso: debajo de las vetas hay un trazo continuo de ancho completo, así
 //   el borde es suave y no hace escalones en las curvas.
-// · Grano: al levantar la punta, un grano fino de intensidades variables "come"
-//   un poco de tinta, como el papel al absorberla (borde ligeramente irregular).
+// · Nítido: sin grano ni difuminado; el realismo sale de la carga de tinta que
+//   varía despacio, los cantos algo más oscuros, los grumos y los cruces más oscuros.
+// · Goma: borra del papel con un borde limpio; la barra de grosor cambia su tamaño.
 // · Grumos: al apoyar la punta o al quedarse quieto, la bolita suelta un pegote.
 (function () {
   "use strict";
@@ -33,6 +34,7 @@
   var poros = null;
   // El aspecto de la tinta es el mismo en móvil y en ordenador (grano fino, tinta nítida)
   var TACTIL = true;
+  var GRANO = false;           // grano del papel: apagado para que el trazo se vea nítido
   // En ordenador (ratón) el grano blanco es algo más discreto que en el móvil
   var ORDENADOR = !(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
 
@@ -149,7 +151,7 @@
     for (var i = 0; i < n; i++) {
       hebras.push({
         pos: n === 1 ? 0 : i / (n - 1) - 0.5,     // de -0,5 a 0,5 del ancho
-        carga: 0.8 + Math.random() * 0.2,
+        carga: 0.93 + Math.random() * 0.07,
         deriva: (Math.random() - 0.5) * 0.03,
         borde: 0,
         x: null, y: null                            // dónde terminó su último tramo
@@ -170,11 +172,37 @@
     return { x: e.clientX - caja.left, y: e.clientY - caja.top, t: e.timeStamp || Date.now() };
   }
 
+  /* --- Goma: borra directamente del papel con un borde limpio --- */
+  var goma = false;
+  function tamGoma() { return Math.round(10 + GROSOR * 3); }   // de ~12 a ~52 px
+
+  function borrarTramo(t, p) {
+    var medio = { x: (t.prev.x + p.x) / 2, y: (t.prev.y + p.y) / 2 };
+    ctxPapel.save();
+    ctxPapel.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctxPapel.globalCompositeOperation = "destination-out";
+    ctxPapel.lineCap = "round";
+    ctxPapel.lineJoin = "round";
+    ctxPapel.lineWidth = tamGoma();
+    ctxPapel.beginPath();
+    ctxPapel.moveTo(t.medio.x, t.medio.y);
+    ctxPapel.quadraticCurveTo(t.prev.x, t.prev.y, medio.x, medio.y);
+    ctxPapel.stroke();
+    ctxPapel.restore();
+    t.medio = medio;
+    t.prev = p;
+  }
+
   function empezar(e) {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     e.preventDefault();
     try { papel.setPointerCapture(e.pointerId); } catch (err) { /* sin captura */ }
     var p = punto(e);
+    if (goma) {
+      trazos[e.pointerId] = { goma: true, prev: p, medio: p, inicio: p, movido: false };
+      borrarTramo(trazos[e.pointerId], { x: p.x + 0.01, y: p.y, t: p.t });
+      return;
+    }
     trazos[e.pointerId] = {
       prev: p, medio: p, inicio: p, grosor: 0, movido: false,
       hebras: crearHebras(GROSOR), nx: 0, ny: 0, quieto: 0,
@@ -193,6 +221,15 @@
 
     var lista = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
     if (!lista || !lista.length) lista = [e];
+
+    if (t.goma) {
+      for (var g = 0; g < lista.length; g++) {
+        var pg = punto(lista[g]);
+        if (Math.abs(pg.x - t.inicio.x) + Math.abs(pg.y - t.inicio.y) > 4) t.movido = true;
+        borrarTramo(t, pg);
+      }
+      return;
+    }
 
     for (var i = 0; i < lista.length; i++) {
       var p = punto(lista[i]);
@@ -242,7 +279,7 @@
       ctx.globalCompositeOperation = fino ? "source-over" : "destination-over";
       // La carga general del boli varía despacio a lo largo del trazo
       t.flujo = (t.flujo || 0.95) + (Math.random() - 0.5) * 0.03;
-      t.flujo = Math.max(0.84, Math.min(1, t.flujo));
+      t.flujo = Math.max(0.9, Math.min(1, t.flujo));
       ctx.strokeStyle = tinta((fino ? t.hebras[0].carga : t.flujo) * carga * (1 - rapidez * 0.1));
       ctx.lineWidth = ancho;
       ctx.beginPath();
@@ -263,7 +300,7 @@
           h.carga += h.deriva + (Math.random() - 0.5) * 0.02;
           h.deriva += (Math.random() - 0.5) * 0.006;
           h.deriva = Math.max(-0.025, Math.min(0.025, h.deriva));
-          if (h.carga < 0.72) { h.carga = 0.72; h.deriva = Math.abs(h.deriva); }
+          if (h.carga < 0.84) { h.carga = 0.84; h.deriva = Math.abs(h.deriva); }
           if (h.carga > 1) { h.carga = 1; h.deriva = -Math.abs(h.deriva); }
 
           var off = h.pos * util;
@@ -332,7 +369,7 @@
   function imprimir() {
     // El papel absorbe la tinta: grano fino aplicado una sola vez al trazo terminado.
     // Se aplica en puntos nítidos (sin suavizado) para no difuminar el borde.
-    {
+    if (GRANO) {
       if (!poros) poros = crearGrano();
       ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -360,8 +397,10 @@
     var t = trazos[e.pointerId];
     if (!t) return;
     delete trazos[e.pointerId];
-    activos = Math.max(0, activos - 1);
-    if (activos === 0) imprimir();
+    if (!t.goma) {
+      activos = Math.max(0, activos - 1);
+      if (activos === 0) imprimir();
+    }
 
     // Un toque sin arrastrar sobre un enlace o botón: se deja pasar el clic
     if (!t.movido && e.type === "pointerup") {
@@ -385,6 +424,14 @@
   var barra = document.getElementById("boli-grosor");
   var muestra = document.getElementById("boli-grosor-punto");
 
+  function cursorGoma(d) {
+    var lado = Math.ceil(d) + 4;
+    var c = lado / 2;
+    var svg = "<svg xmlns='http://www.w3.org/2000/svg' width='" + lado + "' height='" + lado + "'>" +
+      "<circle cx='" + c + "' cy='" + c + "' r='" + (d / 2) + "' fill='%23ffffff' fill-opacity='.5' stroke='%23000000' stroke-opacity='.55'/></svg>";
+    return 'url("data:image/svg+xml,' + svg.replace(/</g, "%3C").replace(/>/g, "%3E") + '") ' + c + " " + c + ", cell";
+  }
+
   function cursorPara(d) {
     var lado = Math.max(12, Math.ceil(d) + 8);
     var c = lado / 2;
@@ -400,12 +447,23 @@
       muestra.style.width = GROSOR + "px";
       muestra.style.height = GROSOR + "px";
     }
-    papel.style.cursor = cursorPara(GROSOR);
+    papel.style.cursor = goma ? cursorGoma(tamGoma()) : cursorPara(GROSOR);
   }
 
   if (barra) {
     barra.addEventListener("input", aplicarGrosor);
     aplicarGrosor();
+  }
+
+  // Botón Goma: activa y desactiva la goma (el boli vuelve al desactivarla)
+  var botonGoma = document.getElementById("boli-goma");
+  if (botonGoma) {
+    botonGoma.addEventListener("click", function () {
+      goma = !goma;
+      botonGoma.setAttribute("aria-pressed", goma ? "true" : "false");
+      if (barra) aplicarGrosor();
+      else papel.style.cursor = goma ? cursorGoma(tamGoma()) : cursorPara(GROSOR);
+    });
   }
 
   var borrar = document.getElementById("boli-borrar");

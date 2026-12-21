@@ -1980,3 +1980,9 @@ html:has(body.portada) {
     transform: translate(-50%, -50%) rotate(-90deg);
   }
 }
+
+/* Goma activa: el botón queda subrayado, como la página actual en el menú */
+.boli-controles button[aria-pressed="true"] {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
